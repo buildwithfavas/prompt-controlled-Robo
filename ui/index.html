@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Control Center</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            font-size: 0.875rem;
+            color: var(--text-dim);
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .status-card {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #0f172a;
+            border-radius: 0.75rem;
+            border: 1px solid #334155;
+        }
+
+        .status-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        #response {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: #34d399;
+            word-break: break-all;
+        }
+
+        .examples {
+            margin-top: 1.5rem;
+        }
+
+        .example-chip {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: #334155;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            margin: 0.25rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .example-chip:hover {
+            background: #475569;
+        }
+
+        .dot {
+            height: 8px;
+            width: 8px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        .dot.online { background-color: #22c55e; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Robot Controller</h1>
+        <p class="subtitle">AI-Powered Robotics Command Center</p>
+        
+        <div class="input-group">
+            <input type="text" id="promptInput" placeholder="Enter command (e.g. Go to the red box)">
+        </div>
+
+        <button onclick="sendCommand()">
+            <span>Send Instruction</span>
+        </button>
+
+        <div class="examples">
+            <span class="example-chip" onclick="setInput('Go to the red box')">Go to the red box</span>
+            <span class="example-chip" onclick="setInput('Find the blue object')">Find the blue object</span>
+            <span class="example-chip" onclick="setInput('Stop now')">Stop now</span>
+        </div>
+
+        <div class="status-card">
+            <div class="status-header">
+                <span id="statusDot" class="dot"></span>
+                System Status
+            </div>
+            <div id="response">Waiting for command...</div>
+        </div>
+    </div>
+
+    <script>
+        const statusDot = document.getElementById('statusDot');
+        const responseDiv = document.getElementById('response');
+        const promptInput = document.getElementById('promptInput');
+
+        function setInput(text) {
+            promptInput.value = text;
+        }
+
+        async function checkStatus() {
+            try {
+                const res = await fetch('http://localhost:8000/');
+                if (res.ok) {
+                    statusDot.classList.add('online');
+                } else {
+                    statusDot.classList.remove('online');
+                }
+            } catch (e) {
+                statusDot.classList.remove('online');
+            }
+        }
+
+        async function sendCommand() {
+            const prompt = promptInput.value;
+            if (!prompt) return;
+
+            responseDiv.innerText = "Processing LLM interpretion...";
+            
+            try {
+                const res = await fetch('http://localhost:8000/command', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                const data = await res.json();
+                responseDiv.innerText = JSON.stringify(data.interpreted_command, null, 2);
+            } catch (e) {
+                responseDiv.innerText = "Error: " + e.message;
+            }
+        }
+
+        // Check status every 5 seconds
+        setInterval(checkStatus, 5000);
+        checkStatus();
+    </script>
+</body>
+</html>
